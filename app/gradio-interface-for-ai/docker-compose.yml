@@ -1,0 +1,49 @@
+version: "3.9"
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: galactic_backend
+    restart: unless-stopped
+    environment:
+      - DB_PATH=/data/galactic.db
+      - MODEL_PATH=/model/model.h5
+      - TRAIN_DATA_PATH=/data/train.npz
+      - PORT=5000
+    volumes:
+      # Persistent SQLite DB
+      - galactic_data:/data
+      # Put your trained model here: ./model/model.h5
+      - ./model:/model:ro
+      # Put training data here: ./data/train.npz
+      - ./data:/data_src:ro
+    networks:
+      - galactic_net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: galactic_frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - galactic_net
+
+volumes:
+  galactic_data:
+
+networks:
+  galactic_net:
+    driver: bridge
